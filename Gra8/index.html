@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Strefa Zero 3D — Taktyczny Battle Royale</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <div id="game-canvas-container"></div>
+
+  <p class="sr-only">Ogłoszenia z gry Strefa Zero 3D</p>
+  <div id="sr-announcer" class="sr-only" aria-live="polite"></div>
+
+  <div id="storm-vignette"></div>
+  <div id="damage-vignette"></div>
+
+  <!-- HUD Gry 3D -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div id="hud-mode-badge" class="mode-pill">🏆 RANKING</div>
+      <div id="kill-feed" class="kill-feed"></div>
+    </div>
+
+    <div class="hud-top-center">
+      <div id="hud-compass" class="compass-bar">N · 0°</div>
+      <div id="hud-storm-text" class="storm-pill">Faza 1 za 35s</div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="minimap-wrap">
+        <canvas id="minimap-canvas" width="176" height="176"></canvas>
+        <div class="minimap-hint">[M] Mapa</div>
+      </div>
+      <div class="hud-counters">
+        <div class="counter-chip">👤 Żywi: <b id="hud-alive">30</b></div>
+        <div class="counter-chip kills">💀 Zabójstwa: <b id="hud-kills">0</b></div>
+      </div>
+    </div>
+
+    <div id="hud-banner" class="hud-banner"></div>
+
+    <div id="crosshair" class="crosshair" style="--gap:6px">
+      <span class="ch-line top"></span>
+      <span class="ch-line bottom"></span>
+      <span class="ch-line left"></span>
+      <span class="ch-line right"></span>
+      <span class="ch-dot"></span>
+    </div>
+    <div id="hitmarker" class="hitmarker">✕</div>
+    <div id="hud-prompt" class="hud-prompt hidden"></div>
+
+    <div class="hud-bottom-left">
+      <div class="vitals-box">
+        <div class="vital-row">
+          <span class="vital-ico">🛡️</span>
+          <div class="vital-track shield"><div id="hud-shield-fill" class="vital-fill"></div></div>
+          <span id="hud-shield-val" class="vital-num">0</span>
+        </div>
+        <div class="vital-row">
+          <span class="vital-ico">❤️</span>
+          <div class="vital-track hp"><div id="hud-hp-fill" class="vital-fill"></div></div>
+          <span id="hud-hp-val" class="vital-num">100</span>
+        </div>
+      </div>
+      <div class="consumables-row">
+        <div class="cons-chip">🩹 Apteczka [<kbd>H</kbd>]: <b id="hud-medkits">1</b></div>
+        <div class="cons-chip">🛡️ Tarcza [<kbd>J</kbd>]: <b id="hud-shields-item">1</b></div>
+        <div class="cons-chip">💣 Granat [<kbd>G</kbd>]: <b id="hud-grenades">2</b></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom-center">
+      <div class="hotbar">
+        <div id="slot-0" class="weapon-slot"><span class="slot-key">1</span><span class="slot-name">⛏️ Kilof</span><span class="slot-ammo">∞</span></div>
+        <div id="slot-1" class="weapon-slot active"><span class="slot-key">2</span><span class="slot-name">🔫 AR-47</span><span class="slot-ammo">30/75</span></div>
+        <div id="slot-2" class="weapon-slot"><span class="slot-key">3</span><span class="slot-name">Pusty</span><span class="slot-ammo">—</span></div>
+        <div id="slot-3" class="weapon-slot"><span class="slot-key">4</span><span class="slot-name">Pusty</span><span class="slot-ammo">—</span></div>
+      </div>
+      <div class="hud-controls-mini">
+        <span><kbd>Mysz</kbd>/<kbd>←→</kbd> Obrót</span> · <span><kbd>V</kbd> TPS/FPS</span> · <span><kbd>R</kbd> Przeładuj/Obróć</span> · <span><kbd>Esc</kbd> Pauza</span>
+      </div>
+    </div>
+
+    <div class="hud-bottom-right">
+      <div class="materials-bar">
+        <div class="mat-chip" data-mat="wood">🪵 <b id="mat-wood">40</b></div>
+        <div class="mat-chip" data-mat="stone">🪨 <b id="mat-stone">20</b></div>
+        <div class="mat-chip" data-mat="metal">🔩 <b id="mat-metal">10</b></div>
+      </div>
+      <div class="build-bar">
+        <div class="build-slot" data-piece="wall"><kbd>F</kbd> 🧱 Ściana</div>
+        <div class="build-slot" data-piece="ramp"><kbd>Q</kbd> 📐 Rampa</div>
+        <div class="build-slot" data-piece="floor"><kbd>X</kbd> ⬜ Podłoga</div>
+        <div class="build-slot" data-piece="barricade"><kbd>T</kbd> 🛡️ Barykada</div>
+      </div>
+      <div class="build-hint"><kbd>Tab</kbd>/<kbd>PPM</kbd> Materiał · <kbd>LPM</kbd> Postaw (10)</div>
+    </div>
+  </div>
+
+  <div id="map-overlay" class="map-overlay hidden">
+    <div class="map-overlay-card">
+      <h2>🗺️ MAPA TAKTYCZNA WYSPY — STREFA ZERO</h2>
+      <canvas id="full-map-canvas" width="460" height="460"></canvas>
+      <p class="muted">Naciśnij <kbd>M</kbd>, aby zamknąć mapę</p>
+    </div>
+  </div>
+
+  <!-- MODAL 1: LOGOWANIE I REJESTRACJA -->
+  <dialog id="auth-dialog" class="tactical-dialog auth-modal" aria-labelledby="auth-title" closedby="none">
+    <div class="auth-header">
+      <div class="brand-badge">STREFA ZERO 3D · BATTLE ROYALE</div>
+      <h1 id="auth-title">🔐 Logowanie Operatora</h1>
+      <p class="muted">Zaloguj się, aby zapisywać swoją rangę (Brąz 3 → Mistrz), Monety (zł), Diamenty, Operatorów i Karnet Bojowy.</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button type="button" class="auth-switch-btn active" data-auth-mode="login">Zaloguj się</button>
+      <button type="button" class="auth-switch-btn" data-auth-mode="register">Utwórz nowe konto</button>
+    </div>
+
+    <form id="auth-login-form" class="auth-form">
+      <label class="field">
+        <span>Nazwa gracza (Nick)</span>
+        <input id="login-username" type="text" maxlength="18" autocomplete="username" placeholder="np. Sokol_PL" autofocus required />
+      </label>
+      <label class="field">
+        <span>Hasło</span>
+        <input id="login-password" type="password" autocomplete="current-password" placeholder="••••••" required />
+      </label>
+      <button type="submit" class="btn btn-primary btn-full">🚀 ZALOGUJ SIĘ DO LOBBY</button>
+    </form>
+
+    <form id="auth-register-form" class="auth-form hidden">
+      <label class="field">
+        <span>Wybierz nazwę gracza (3–18 znaków)</span>
+        <input id="reg-username" type="text" minlength="3" maxlength="18" autocomplete="username" placeholder="np. Komandos99" required />
+      </label>
+      <label class="field">
+        <span>Ustaw hasło (min. 4 znaki)</span>
+        <input id="reg-password" type="password" minlength="4" autocomplete="new-password" placeholder="Min. 4 znaki" required />
+      </label>
+      <button type="submit" class="btn btn-gold btn-full">✨ UTWÓRZ KONTO (START: BRĄZ 3 · 100 RP)</button>
+    </form>
+
+    <div id="auth-error" class="auth-error" aria-live="assertive"></div>
+
+    <div class="auth-divider"><span>lub</span></div>
+    <button type="button" id="btn-play-guest" class="btn btn-sec btn-full">👤 Graj szybko jako Gość</button>
+
+    <div class="recent-section">
+      <div class="recent-head">
+        <span class="recent-title">Zapisane konta lokalne:</span>
+        <button type="button" id="btn-clear-accounts" class="btn-link danger-link">🗑️ Usuń wszystkie konta</button>
+      </div>
+      <div id="auth-recent-list" class="recent-list"></div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 2: LOBBY TAKTYCZNE (5 ZAKŁADEK) -->
+  <dialog id="start-dialog" class="tactical-dialog lobby-modal" aria-labelledby="lobby-title" closedby="none">
+    <header class="lobby-header">
+      <div class="lobby-brand">
+        <h1 id="lobby-title">🎯 STREFA ZERO 3D</h1>
+        <span id="lobby-header-rank" class="header-rank-pill">🥉 Brąz 3 (100 RP)</span>
+      </div>
+      <div class="lobby-right-bar">
+        <div class="wallet-pill gold">🪙 <span id="lobby-coins">40 zł</span></div>
+        <div class="wallet-pill dia">💎 <span id="lobby-diamonds">10 💎</span></div>
+        <div class="account-pill">
+          <span id="lobby-username">Gracz</span>
+          <button type="button" id="btn-logout" class="btn-link" title="Wyloguj lub zmień konto">🚪 Zmień konto</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="lobby-nav" aria-label="Sekcje Lobby">
+      <button type="button" class="lobby-tab-btn active" data-tab="play">🎮 GRAJ</button>
+      <button type="button" class="lobby-tab-btn" data-tab="ranks">🏅 RANGI (13)</button>
+      <button type="button" class="lobby-tab-btn" data-tab="leaderboard">🏆 RANKING</button>
+      <button type="button" class="lobby-tab-btn" data-tab="operators">🪖 OPERATORZY & SKLEP</button>
+      <button type="button" class="lobby-tab-btn" data-tab="battlepass">🎖️ KARNET BOJOWY</button>
+    </nav>
+
+    <div id="lobby-toast" class="lobby-toast" role="status"></div>
+
+    <div class="lobby-content">
+      <section id="tab-play" class="lobby-tab-panel">
+        <div class="play-grid">
+          <div class="play-left">
+            <h2 class="sec-title">1. Wybierz tryb rozgrywki</h2>
+            <div class="modes-grid">
+              <button type="button" class="mode-card active" data-mode="ranked_bots">
+                <div class="mc-top"><span>🤖 Ranking z Botami</span><span class="mc-tag gold">1×–1.8× RP</span></div>
+                <p>30 uczestników (Ty + 29 AI). Zbieraj RP, zł i Diamenty — im wyższa trudność botów, tym większe nagrody!</p>
+              </button>
+              <button type="button" class="mode-card" data-mode="online_pvp">
+                <div class="mc-top"><span>🌐 Prawdziwi Gracze Online</span><span class="mc-tag dia">2× RP + 30/gracz!</span></div>
+                <p>Graj na żywo z prawdziwymi graczami przez kod pokoju (WebRTC P2P / karty) i zgarniaj największy ranking!</p>
+              </button>
+              <button type="button" class="mode-card" data-mode="casual">
+                <div class="mc-top"><span>🎯 Tryb Swobodny</span><span class="mc-tag">Bez straty RP</span></div>
+                <p>Swobodny trening strzelania i budowania osłon z botami. Nadal zdobywasz zł, Diamenty i XP Karnetu.</p>
+              </button>
+            </div>
+
+            <div id="online-room-panel" class="online-panel hidden">
+              <div class="online-head">
+                <strong>🌐 Pokój Online (P2P / Karty przeglądarki)</strong>
+                <span class="room-code-badge">Kod: <b id="online-room-code">---</b></span>
+              </div>
+              <div id="online-status" class="muted" style="margin-bottom:8px;">Stwórz pokój i wyślij kod znajomemu albo dołącz do istniejącego pokoju.</div>
+              <div class="online-controls">
+                <button type="button" id="btn-create-room" class="btn btn-dia">➕ Stwórz Pokój</button>
+                <input id="input-room-code" type="text" maxlength="10" placeholder="Kod np. SZ-4829" class="code-input" />
+                <button type="button" id="btn-join-room" class="btn btn-sec">🔗 Dołącz</button>
+                <button type="button" id="btn-leave-room" class="btn btn-danger-outline">✖ Opuść</button>
+              </div>
+              <label class="online-toggle">
+                <input type="checkbox" id="online-fill-bots" checked />
+                <span>Dopełnij wolne miejsca botami AI (do 30 uczestników)</span>
+              </label>
+              <div id="online-members-list" class="members-list"></div>
+            </div>
+
+            <h2 class="sec-title" style="margin-top:14px;">2. Poziom trudności botów (więcej zł, RP i 💎!)</h2>
+            <div class="diff-grid">
+              <button type="button" class="diff-btn active" data-diff="rekrut"><span class="db-name">🟢 Rekrut</span><span class="db-mult">1.0× zł · 1.0× RP · 1.0× 💎</span></button>
+              <button type="button" class="diff-btn" data-diff="weteran"><span class="db-name">🟡 Weteran</span><span class="db-mult">1.3× zł · 1.25× RP · 1.2× 💎</span></button>
+              <button type="button" class="diff-btn" data-diff="komandos"><span class="db-name">🟠 Komandos</span><span class="db-mult">1.6× zł · 1.5× RP · 1.5× 💎</span></button>
+              <button type="button" class="diff-btn" data-diff="legenda"><span class="db-name">🔴 Legenda</span><span class="db-mult">2.0× zł · 1.8× RP · 2.0× 💎</span></button>
+            </div>
+            <div id="diff-reward-preview" class="diff-preview-card"></div>
+
+            <button type="button" id="btn-start-match" class="btn btn-primary btn-launch" autofocus>🏆 ROZPOCZNIJ MECZ RANKINGOWY (BOTY)</button>
+          </div>
+
+          <div class="play-right">
+            <div id="play-rank-summary" class="side-card"></div>
+            <div class="side-card">
+              <h3 class="side-title">📋 Aktywne Wyzwania</h3>
+              <div id="play-challenges-list" class="challenges-list"></div>
+            </div>
+            <div class="side-card controls-card">
+              <h3 class="side-title">⌨️ Skróty Sterowania</h3>
+              <div class="ctrl-mini-grid">
+                <span><kbd>WASD</kbd> Ruch / Spadochron</span>
+                <span><kbd>Mysz</kbd> / <kbd>←→↑↓</kbd> Obrót 360°</span>
+                <span><kbd>V</kbd> Kamera TPS ↔ FPS</span>
+                <span><kbd>F</kbd> Ściana · <kbd>Q</kbd> Rampa</span>
+                <span><kbd>X</kbd> Podłoga · <kbd>T</kbd> Barykada</span>
+                <span><kbd>1–4</kbd> Kilof i Bronie</span>
+                <span><kbd>E</kbd> Skrzynie · <kbd>G</kbd> Granat</span>
+                <span><kbd>H</kbd> Apteczka · <kbd>J</kbd> Tarcza</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-ranks" class="lobby-tab-panel hidden">
+        <div class="panel-intro">
+          <h2>🏅 System 13 Rang (Start: Brąz 3 · 100 RP, każda kolejna +100 RP)</h2>
+          <p class="muted"><b>🤖 Ranking z Botami:</b> #1 daje <b>+60 RP</b> (do <b>+108 RP</b> na Legendzie!) + <b>10 RP</b>/eliminację.<br /><b>🌐 Online z Prawdziwymi Graczami:</b> #1 daje aż <b>+130 RP</b> + <b>+30 RP</b> za każdego żywego gracza!</p>
+        </div>
+        <div id="ranks-ladder-grid" class="ranks-ladder-grid"></div>
+      </section>
+
+      <section id="tab-leaderboard" class="lobby-tab-panel hidden">
+        <div class="lb-toolbar">
+          <div class="lb-filters">
+            <button type="button" class="lb-filter-btn active" data-sort="rp">🏆 Wg Punktów RP</button>
+            <button type="button" class="lb-filter-btn" data-sort="wins">👑 Wg Zwycięstw</button>
+            <button type="button" class="lb-filter-btn" data-sort="kills">💀 Wg Eliminacji</button>
+          </div>
+          <label class="online-toggle">
+            <input type="checkbox" id="lb-include-bots" />
+            <span>Pokaż boty sezonowe w rankingu</span>
+          </label>
+        </div>
+        <div class="lb-table-wrap">
+          <table class="lb-table">
+            <thead>
+              <tr><th>#</th><th>Gracz</th><th>Ranga</th><th>Punkty RP</th><th>Wygrane</th><th>Eliminacje</th></tr>
+            </thead>
+            <tbody id="leaderboard-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-operators" class="lobby-tab-panel hidden">
+        <div class="shop-banner">
+          <div>
+            <h2>🪖 Operatorzy 3D — Lepsze postacie kupisz za 💎 Diamenty!</h2>
+            <p class="muted">Każdy Operator ma własny model 3D i unikalną umiejętność pasywną w bitwie.</p>
+          </div>
+          <button type="button" id="btn-exchange-diamonds" class="btn btn-dia">💱 Wymień 150 zł → +10 💎</button>
+        </div>
+        <div id="operators-grid" class="operators-grid"></div>
+        <h3 class="sec-title" style="margin-top:16px;">🎨 Malowania Broni 3D</h3>
+        <div id="camos-grid" class="cosmetic-grid"></div>
+        <h3 class="sec-title" style="margin-top:14px;">🪂 Skórki Spadochronu 3D</h3>
+        <div id="parachutes-grid" class="cosmetic-grid"></div>
+        <h3 class="sec-title" style="margin-top:14px;">🏷️ Odblokowane Tytuły Gracza</h3>
+        <div id="titles-grid" class="titles-grid"></div>
+      </section>
+
+      <section id="tab-battlepass" class="lobby-tab-panel hidden">
+        <div id="bp-header-box" class="bp-header-box"></div>
+        <div class="bp-col-headers">
+          <div>Poz.</div>
+          <div>Ścieżka Darmowa</div>
+          <div class="prem-col-title">👑 KARNET PREMIUM (50 💎) — Znacznie lepsze nagrody!</div>
+        </div>
+        <div id="bp-tiers-list" class="bp-tiers-list"></div>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="pause-dialog" class="tactical-dialog small-modal" aria-labelledby="pause-title">
+    <h1 id="pause-title">⏸️ PAUZA</h1>
+    <div class="pause-controls">
+      <button type="button" id="btn-pause-resume" class="btn btn-primary btn-full" autofocus>▶ WZNÓW GRĘ</button>
+      <button type="button" id="btn-pause-camera" class="btn btn-sec btn-full">🎥 Kamera: 3. osoba (TPS)</button>
+      <label class="slider-row">
+        <span>Czułość myszy / obrotu</span>
+        <input id="pause-sensitivity" type="range" min="0.4" max="2.4" step="0.1" value="1.0" />
+      </label>
+      <button type="button" id="btn-pause-mute" class="btn btn-sec btn-full">🔊 Dźwięk: WŁĄCZONY</button>
+      <button type="button" id="btn-pause-restart" class="btn btn-gold btn-full">🔄 Zrestartuj mecz</button>
+      <button type="button" id="btn-pause-lobby" class="btn btn-danger-outline btn-full">🏠 Wróć do Lobby</button>
+    </div>
+  </dialog>
+
+  <dialog id="end-dialog" class="tactical-dialog end-modal" aria-labelledby="end-title" closedby="none">
+    <h1 id="end-title">👑 ZWYCIĘSTWO KRÓLEWSKIE #1!</h1>
+    <div id="end-summary-body" class="end-summary-body"></div>
+    <div class="end-actions">
+      <button type="button" id="btn-end-again" class="btn btn-primary" autofocus>🔁 ZAGRAJ PONOWNIE</button>
+      <button type="button" id="btn-end-lobby" class="btn btn-gold">🏠 WRÓĆ DO LOBBY</button>
+    </div>
+  </dialog>
+
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/progression.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/storm.js"></script>
+  <script src="js/building.js"></script>
+  <script src="js/weapons.js"></script>
+  <script src="js/loot.js"></script>
+  <script src="js/bots.js"></script>
+  <script src="js/multiplayer.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
