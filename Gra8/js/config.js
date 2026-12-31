@@ -10,8 +10,11 @@ window.BR.CONFIG = {
   WALL_HEIGHT: 3.5,
   TOTAL_COMBATANTS: 30,
   BUILD_COST: 10,
-  PREMIUM_PASS_COST: 50, // 50 Diamentów
-  EXCHANGE_COINS_COST: 150, // 150 zł -> 10 Diamentów
+  PREMIUM_PASS_COST: 100,    // Karnet Sezonowy Premium: 100 Diamentów
+  NEW_YEAR_PASS_COST: 150,   // Nowy Karnet Nowego Roku: 150 Diamentów (jeszcze lepsze nagrody!)
+  NEW_YEAR_EVENT_START: '2026-12-31T00:00:00+01:00', // Event startuje dzisiaj (31.12.2026)
+  NEW_YEAR_EVENT_END: '2027-01-31T23:59:59+01:00',   // Trwa przez cały styczeń (do 31.01.2027)
+  EXCHANGE_COINS_COST: 150,  // 150 zł -> 10 Diamentów
   EXCHANGE_DIAMONDS_GAIN: 10,
   XP_PER_TIER: 250,
   MAX_BP_TIER: 20,
@@ -58,6 +61,25 @@ window.BR.CONFIG = {
       fireRate: 0.68, range: 320, magSize: 5, reloadTime: 2.6,
       spread: 0.035, adsSpread: 0.0015, pellets: 1, headshotMult: 2.1,
       auto: false, ammoType: 'heavy', adsFov: 24, recoil: 0.055
+    },
+    // Ekskluzywne bronie dostępne TYLKO w Evencie Nowego Roku / Karnecie Nowego Roku!
+    sylwester_x: {
+      id: 'sylwester_x', name: 'Karabin Plazmowy „Sylwester-X”', short: 'Sylwester-X', icon: '✨',
+      type: 'gun', damage: 34, structureMult: 1.85,
+      fireRate: 9.2, range: 210, magSize: 40, reloadTime: 1.65,
+      spread: 0.015, adsSpread: 0.004, pellets: 1, headshotMult: 1.9,
+      auto: true, ammoType: 'medium', adsFov: 46, recoil: 0.010,
+      eventOnly: true, tracerColor: 0x22d3ee,
+      desc: 'Limitowany karabin plazmowy 2027 — ekstremalna celność i niszczenie osłon.'
+    },
+    fw_2027: {
+      id: 'fw_2027', name: 'Wyrzutnia Fajerwerków „FW-2027”', short: 'FW-2027', icon: '🎇',
+      type: 'gun', damage: 92, structureMult: 3.4,
+      fireRate: 0.85, range: 145, magSize: 4, reloadTime: 2.4,
+      spread: 0.018, adsSpread: 0.006, pellets: 1, headshotMult: 1.3,
+      auto: false, ammoType: 'heavy', adsFov: 52, recoil: 0.048,
+      eventOnly: true, explosiveRadius: 7.5, tracerColor: 0xfacc15,
+      desc: 'Limitowana wyrzutnia fajerwerków — eksploduje kolorowym rozbłyskiem obszarowym!'
     }
   },
 
@@ -142,6 +164,7 @@ window.BR.CONFIG = {
     { id: 'mistrz',   name: 'Mistrz',     tier: 'master',  minRP: 1300, entryFee: 36, icon: '👑',     color: '#c084fc', rewardGold: 200, rewardDiamonds: 20, unlockTitle: 'Mistrz Strefy' }
   ],
 
+  // 16 Operatorów z unikalnym wyglądem 3D i pasywnymi bonusami
   OPERATORS: [
     {
       id: 'viper', name: 'Viper', role: 'Rekrut Taktyczny', rarity: 'common',
@@ -152,12 +175,28 @@ window.BR.CONFIG = {
       style: 'helmet'
     },
     {
+      id: 'kruk', name: 'Kruk', role: 'Zwiadowca Leśny', rarity: 'common',
+      currency: 'coins', price: 90, unlockHint: '90 zł',
+      passive: '+25 zapasowej amunicji na start i +8% prędkości sprintu',
+      bonuses: { startAmmo: 25, speedMult: 1.08 },
+      colors: { armor: 0x334155, pants: 0x1e293b, helmet: 0x1e293b, visor: 0xef4444, accent: 0x22c55e, skin: 0xd2a27c },
+      style: 'hood'
+    },
+    {
       id: 'bunkier', name: 'Bunkier', role: 'Inżynier Fortyfikacji', rarity: 'uncommon',
       currency: 'coins', price: 120, unlockHint: '120 zł lub Karnet Darmowy poz. 5',
       passive: '+30% surowców z kilofa i +15% HP stawianych osłon',
       bonuses: { harvestMult: 1.30, buildHpMult: 1.15 },
       colors: { armor: 0xb45309, pants: 0x451a03, helmet: 0xd97706, visor: 0xfef08a, accent: 0xf97316, skin: 0xc9936b },
       style: 'heavy'
+    },
+    {
+      id: 'taran', name: 'Taran', role: 'Saper Szturmowy', rarity: 'uncommon',
+      currency: 'coins', price: 160, unlockHint: '160 zł',
+      passive: 'Start z +30 Kamienia i +25% obrażeń w budowle przeciwników',
+      bonuses: { startStone: 30, structureDmgMult: 1.25 },
+      colors: { armor: 0x713f12, pants: 0x292524, helmet: 0xa16207, visor: 0xfde047, accent: 0xeab308, skin: 0xc99c79 },
+      style: 'juggernaut'
     },
     {
       id: 'cien', name: 'Cień', role: 'Zwiadowczyni', rarity: 'rare',
@@ -168,12 +207,36 @@ window.BR.CONFIG = {
       style: 'visor'
     },
     {
+      id: 'grom', name: 'Grom', role: 'Szturmowiec Taktyczny', rarity: 'rare',
+      currency: 'coins', price: 260, unlockHint: '260 zł',
+      passive: '+15% szybsze przeładowanie i +10% szybkostrzelności broni',
+      bonuses: { reloadMult: 0.85, fireRateMult: 1.10 },
+      colors: { armor: 0x1e3a8a, pants: 0x0f172a, helmet: 0x1d4ed8, visor: 0x60a5fa, accent: 0x38bdf8, skin: 0xd6a67c },
+      style: 'helmet'
+    },
+    {
+      id: 'cyberx', name: 'Cyber-X', role: 'Haker Bojowy', rarity: 'epic',
+      currency: 'diamonds', price: 20, unlockHint: '20 💎',
+      passive: '+20% więcej Monet (zł) i XP z meczu + +20% zbierania surowców',
+      bonuses: { matchCoinsMult: 1.20, matchXpMult: 1.20, harvestMult: 1.20 },
+      colors: { armor: 0x0f172a, pants: 0x020617, helmet: 0x1e293b, visor: 0x4ade80, accent: 0x22d3ee, skin: 0xd8b494 },
+      style: 'cyber'
+    },
+    {
       id: 'aegis', name: 'Aegis', role: 'Medyk Polowy', rarity: 'epic',
       currency: 'diamonds', price: 25, unlockHint: '25 💎 lub Karnet Premium poz. 8',
       passive: 'Apteczki i tarcze odnawiają +25% więcej HP/Tarczy',
       bonuses: { healMult: 1.25 },
       colors: { armor: 0xe2e8f0, pants: 0x334155, helmet: 0xf8fafc, visor: 0xef4444, accent: 0xef4444, skin: 0xd8a882 },
       style: 'medic'
+    },
+    {
+      id: 'tytan', name: 'Tytan', role: 'Ciężki Kolos', rarity: 'epic',
+      currency: 'diamonds', price: 35, unlockHint: '35 💎',
+      passive: 'Start z +35 Tarczy i +25% HP wszystkich stawianych osłon',
+      bonuses: { startShield: 35, buildHpMult: 1.25 },
+      colors: { armor: 0x475569, pants: 0x1e293b, helmet: 0x64748b, visor: 0xf97316, accent: 0x94a3b8, skin: 0xc9936b },
+      style: 'juggernaut'
     },
     {
       id: 'sokol', name: 'Sokół', role: 'Strzelec Wyborowy', rarity: 'epic',
@@ -184,11 +247,54 @@ window.BR.CONFIG = {
       style: 'hood'
     },
     {
+      id: 'kobra', name: 'Kobra', role: 'Cichy Zabójca', rarity: 'epic',
+      currency: 'diamonds', price: 50, unlockHint: '50 💎',
+      passive: '+18% obrażeń w głowę (Headshot) i +12% prędkości ruchu',
+      bonuses: { headshotBonus: 1.18, speedMult: 1.12 },
+      colors: { armor: 0x064e3b, pants: 0x022c22, helmet: 0x065f46, visor: 0x34d399, accent: 0x10b981, skin: 0xd2a27c },
+      style: 'hood'
+    },
+    {
+      id: 'feniks', name: 'Feniks', role: 'Władca Ognia', rarity: 'legendary',
+      currency: 'diamonds', price: 65, unlockHint: '65 💎',
+      passive: 'Start z +3 granatami, +25% obrażeń od wybuchów i +10% obrażeń broni',
+      bonuses: { extraGrenades: 3, explosiveMult: 1.25, damageMult: 1.10 },
+      colors: { armor: 0x7f1d1d, pants: 0x450a0a, helmet: 0xb91c1c, visor: 0xfde047, accent: 0xf97316, skin: 0xd8a882 },
+      style: 'exo'
+    },
+    {
       id: 'widmo', name: 'Widmo Zero', role: 'Komandos Elitarny', rarity: 'legendary',
       currency: 'diamonds', price: 75, unlockHint: '75 💎, Ranga 3 Diamenty lub Karnet Premium poz. 20',
       passive: 'Start meczu z +25 Tarczy, +40 Drewna i +8% obrażeń broni',
       bonuses: { startShield: 25, startWood: 40, damageMult: 1.08 },
       colors: { armor: 0x18181b, pants: 0x09090b, helmet: 0x27272a, visor: 0xc084fc, accent: 0xfacc15, skin: 0xc99c79 },
+      style: 'exo'
+    },
+    {
+      id: 'fajerwerk', name: 'Fajerwerk', role: 'Pirotechnik Nowego Roku', rarity: 'legendary',
+      currency: 'event', price: 0, eventOnly: true,
+      unlockHint: 'TYLKO Event Nowego Roku (31.12 – 31.01) / Karnet Nowego Roku poz. 8 — po styczniu nie do zdobycia!',
+      passive: '+30% obrażeń granatów/fajerwerków, +2 granaty na start i +10% szybsze przeładowanie',
+      bonuses: { extraGrenades: 2, explosiveMult: 1.30, reloadMult: 0.90 },
+      colors: { armor: 0x991b1b, pants: 0x1e1b4b, helmet: 0xf59e0b, visor: 0xfef08a, accent: 0x38bdf8, skin: 0xd6a67c },
+      style: 'exo'
+    },
+    {
+      id: 'aurora', name: 'Aurora 2027', role: 'Królowa Lodu Nowego Roku', rarity: 'legendary',
+      currency: 'event', price: 0, eventOnly: true,
+      unlockHint: 'TYLKO Event Nowego Roku (31.12 – 31.01) / Karnet Nowego Roku poz. 12 — po styczniu nie do zdobycia!',
+      passive: 'Start z +35 Tarczy, +50 Kamienia, +10% obrażeń broni i +25% leczenia',
+      bonuses: { startShield: 35, startStone: 50, damageMult: 1.10, healMult: 1.25 },
+      colors: { armor: 0x0284c7, pants: 0x1e1b4b, helmet: 0xe0f2fe, visor: 0xc084fc, accent: 0x38bdf8, skin: 0xe2c7b1 },
+      style: 'cyber'
+    },
+    {
+      id: 'chronos', name: 'Chronos 2027', role: 'Strażnik Nowego Roku', rarity: 'legendary',
+      currency: 'event', price: 0, eventOnly: true,
+      unlockHint: 'TYLKO Event Nowego Roku (31.12 – 31.01) / Karnet Nowego Roku poz. 20 — po styczniu nie do zdobycia!',
+      passive: 'Start z +40 Tarczy, +60 Metalu, +12% obrażeń broni i +10% szybkości ruchu',
+      bonuses: { startShield: 40, startMetal: 60, damageMult: 1.12, speedMult: 1.10 },
+      colors: { armor: 0xf8fafc, pants: 0x0f172a, helmet: 0xfacc15, visor: 0x22d3ee, accent: 0xf59e0b, skin: 0xd8b494 },
       style: 'exo'
     }
   ],
@@ -199,7 +305,9 @@ window.BR.CONFIG = {
     { id: 'neon',      name: 'Neon Cyber',       rarity: 'rare',      currency: 'diamonds', price: 12, bodyHex: 0x0f172a, accentHex: 0x06b6d4, metalness: 0.7, css: 'linear-gradient(135deg,#0f172a,#06b6d4)' },
     { id: 'szmaragd',  name: 'Szmaragdowy Grom', rarity: 'epic',      currency: 'diamonds', price: 18, bodyHex: 0x065f46, accentHex: 0x34d399, metalness: 0.75, css: 'linear-gradient(135deg,#065f46,#34d399)' },
     { id: 'smok',      name: 'Karmazynowy Smok', rarity: 'epic',      currency: 'diamonds', price: 22, bodyHex: 0x7f1d1d, accentHex: 0xf97316, metalness: 0.8, css: 'linear-gradient(135deg,#7f1d1d,#f97316)' },
-    { id: 'zloto',     name: 'Złoto Mistrza',    rarity: 'legendary', currency: 'diamonds', price: 30, bodyHex: 0xd97706, accentHex: 0xfef08a, metalness: 0.92, css: 'linear-gradient(135deg,#b45309,#fde047)' }
+    { id: 'zloto',     name: 'Złoto Mistrza',    rarity: 'legendary', currency: 'diamonds', price: 30, bodyHex: 0xd97706, accentHex: 0xfef08a, metalness: 0.92, css: 'linear-gradient(135deg,#b45309,#fde047)' },
+    { id: 'ny_fajer',  name: 'Fajerwerk 2027',   rarity: 'legendary', currency: 'event',    price: 0,  eventOnly: true, bodyHex: 0x312e81, accentHex: 0xf43f5e, metalness: 0.9, css: 'linear-gradient(135deg,#312e81,#f43f5e,#facc15)' },
+    { id: 'ny_szampan',name: 'Szampańskie Złoto',rarity: 'legendary', currency: 'event',    price: 0,  eventOnly: true, bodyHex: 0xfef3c7, accentHex: 0xd97706, metalness: 0.95, css: 'linear-gradient(135deg,#fef3c7,#f59e0b)' }
   ],
 
   PARACHUTE_SKINS: [
@@ -207,7 +315,9 @@ window.BR.CONFIG = {
     { id: 'blysk',     name: 'Błękitna Błyskawica',rarity: 'uncommon',  currency: 'coins',    price: 70, primaryHex: 0x0284c7, stripeHex: 0xe0f2fe, css: 'linear-gradient(135deg,#0284c7,#38bdf8)' },
     { id: 'orzel',     name: 'Karmazynowy Orzeł',  rarity: 'rare',      currency: 'diamonds', price: 12, primaryHex: 0xb91c1c, stripeHex: 0xfef08a, css: 'linear-gradient(135deg,#b91c1c,#facc15)' },
     { id: 'sztorm',    name: 'Neonowy Sztorm',     rarity: 'epic',      currency: 'diamonds', price: 18, primaryHex: 0x6d28d9, stripeHex: 0x22d3ee, css: 'linear-gradient(135deg,#6d28d9,#22d3ee)' },
-    { id: 'feniks',    name: 'Złoty Feniks',       rarity: 'legendary', currency: 'diamonds', price: 25, primaryHex: 0xd97706, stripeHex: 0xfef9c3, css: 'linear-gradient(135deg,#d97706,#fef08a)' }
+    { id: 'feniks',    name: 'Złoty Feniks',       rarity: 'legendary', currency: 'diamonds', price: 25, primaryHex: 0xd97706, stripeHex: 0xfef9c3, css: 'linear-gradient(135deg,#d97706,#fef08a)' },
+    { id: 'ny_polnoc', name: 'Północ 2027',        rarity: 'legendary', currency: 'event',    price: 0,  eventOnly: true, primaryHex: 0x1e1b4b, stripeHex: 0xfacc15, css: 'linear-gradient(135deg,#1e1b4b,#facc15)' },
+    { id: 'ny_krol',   name: 'Królewski Fajerwerk',rarity: 'legendary', currency: 'event',    price: 0,  eventOnly: true, primaryHex: 0xbe123c, stripeHex: 0x38bdf8, css: 'linear-gradient(135deg,#be123c,#38bdf8,#facc15)' }
   ],
 
   BATTLE_PASS_TIERS: [
@@ -231,6 +341,30 @@ window.BR.CONFIG = {
     { tier: 18, free: { type: 'title', id: 'Weteran', label: 'Tytuł [Weteran]', icon: '🏷️' },                      premium: { type: 'parachute', id: 'feniks', label: 'Spadochron: Złoty Feniks', icon: '🔥' } },
     { tier: 19, free: { type: 'coins', amount: 55, label: '55 zł', icon: '🪙' },                                  premium: { type: 'camo', id: 'zloto', label: 'Malowanie: Złoto Mistrza', icon: '✨' } },
     { tier: 20, free: { type: 'diamonds', amount: 8, label: '8 💎 + 50 zł', icon: '💎', bonusCoins: 50 },          premium: { type: 'operator', id: 'widmo', label: 'Legenda: Widmo Zero + 37 💎 + 200 zł', icon: '👑', bonusDiamonds: 37, bonusCoins: 200, bonusTitle: 'Legenda' } }
+  ],
+
+  // NOWY KARNET NOWEGO ROKU (150 💎) — JESZCZE LEPSZE, LIMITOWANE NAGRODY EVENTOWE!
+  NEW_YEAR_PASS_TIERS: [
+    { tier: 1,  reward: { type: 'coins', amount: 100, label: '100 zł + 10 💎', icon: '🎆', bonusDiamonds: 10 } },
+    { tier: 2,  reward: { type: 'title', id: 'Sylwester 2027', label: 'Limitowany Tytuł [Sylwester 2027]', icon: '🥂' } },
+    { tier: 3,  reward: { type: 'camo', id: 'ny_fajer', label: 'Limitowane Malowanie: Fajerwerk 2027', icon: '🎨' } },
+    { tier: 4,  reward: { type: 'diamonds', amount: 12, label: '12 💎 + 80 zł', icon: '💎', bonusCoins: 80 } },
+    { tier: 5,  reward: { type: 'weapon', id: 'sylwester_x', label: 'LIMITOWANA BROŃ: Karabin Plazmowy „Sylwester-X”', icon: '✨' } },
+    { tier: 6,  reward: { type: 'coins', amount: 140, label: '140 zł', icon: '🪙' } },
+    { tier: 7,  reward: { type: 'parachute', id: 'ny_polnoc', label: 'Limitowany Spadochron: Północ 2027', icon: '🪂' } },
+    { tier: 8,  reward: { type: 'operator', id: 'fajerwerk', label: 'LIMITOWANY OPERATOR: Pirotechnik „Fajerwerk”', icon: '🎆' } },
+    { tier: 9,  reward: { type: 'diamonds', amount: 15, label: '15 💎', icon: '💎' } },
+    { tier: 10, reward: { type: 'coins', amount: 180, label: '180 zł + 15 💎', icon: '🎁', bonusDiamonds: 15 } },
+    { tier: 11, reward: { type: 'camo', id: 'ny_szampan', label: 'Limitowane Malowanie: Szampańskie Złoto', icon: '✨' } },
+    { tier: 12, reward: { type: 'operator', id: 'aurora', label: 'LIMITOWANY OPERATOR: Królowa Lodu „Aurora 2027” + 18 💎', icon: '❄️', bonusDiamonds: 18 } },
+    { tier: 13, reward: { type: 'coins', amount: 220, label: '220 zł', icon: '🪙' } },
+    { tier: 14, reward: { type: 'weapon', id: 'fw_2027', label: 'LIMITOWANA BROŃ: Wyrzutnia Fajerwerków „FW-2027”', icon: '🎇' } },
+    { tier: 15, reward: { type: 'diamonds', amount: 22, label: '22 💎 + 150 zł', icon: '💎', bonusCoins: 150 } },
+    { tier: 16, reward: { type: 'parachute', id: 'ny_krol', label: 'Limitowany Spadochron: Królewski Fajerwerk', icon: '🪂' } },
+    { tier: 17, reward: { type: 'coins', amount: 280, label: '280 zł', icon: '🪙' } },
+    { tier: 18, reward: { type: 'diamonds', amount: 25, label: '25 💎', icon: '💎' } },
+    { tier: 19, reward: { type: 'coins', amount: 350, label: '350 zł + 20 💎', icon: '🎉', bonusDiamonds: 20 } },
+    { tier: 20, reward: { type: 'operator', id: 'chronos', label: 'MITYCZNY OPERATOR: Chronos 2027 + 35 💎 + 400 zł + [Król 2027]', icon: '👑', bonusDiamonds: 35, bonusCoins: 400, bonusTitle: 'Król 2027' } }
   ],
 
   CHALLENGE_POOL: [

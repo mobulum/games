@@ -157,7 +157,8 @@ window.BR.Weapons = (function () {
             window.BR.Player.registerHitDealt(dmg, isHead, false, true);
             if (window.BR.World) window.BR.World.spawnParticles(hit.point, isHead ? 0xfacc15 : 0x38bdf8, 7, 6);
           } else if (obj.userData && obj.userData.buildPiece) {
-            const bDmg = Math.round((def.type === 'melee' ? def.harvestDamage : def.damage * rar.dmgMult) * (def.structureMult || 1));
+            const stOpMult = (opBonuses && opBonuses.structureDmgMult) || 1.0;
+            const bDmg = Math.round((def.type === 'melee' ? def.harvestDamage : def.damage * rar.dmgMult) * (def.structureMult || 1) * stOpMult);
             window.BR.Building.damagePiece(obj.userData.buildPiece, bDmg, true);
             if (def.type === 'melee') window.BR.Audio.playHarvest(obj.userData.buildPiece.matType);
           } else if (obj.userData && obj.userData.harvestable) {
@@ -169,7 +170,31 @@ window.BR.Weapons = (function () {
           }
         }
         if (def.type !== 'melee') {
-          addTracer(muzzlePos, endPoint, rar.hex === 0xfacc15 ? 0xfde047 : 0xfef08a);
+          const tCol = def.tracerColor || (rar.hex === 0xfacc15 ? 0xfde047 : 0xfef08a);
+          addTracer(muzzlePos, endPoint, tCol);
+          if (def.explosiveRadius && hits.length > 0) {
+            const expMult = (opBonuses && opBonuses.explosiveMult) || 1.0;
+            spawnExplosionVisual(endPoint, def.explosiveRadius * 0.65);
+            if (window.BR.World) {
+              window.BR.World.spawnParticles(endPoint, 0xfacc15, 10, 12);
+              window.BR.World.spawnParticles(endPoint, 0x38bdf8, 10, 12);
+              window.BR.World.spawnParticles(endPoint, 0xf43f5e, 10, 12);
+            }
+            if (window.BR.Audio) window.BR.Audio.playExplosion(0.65);
+            if (window.BR.Bots) {
+              window.BR.Bots.getBots().forEach(b => {
+                if (!b.alive) return;
+                const d = endPoint.distanceTo(b.pos);
+                if (d <= def.explosiveRadius) {
+                  const sDmg = Math.round(def.damage * 0.65 * expMult * (1 - d / (def.explosiveRadius * 1.15)));
+                  if (sDmg > 0) {
+                    const killed = window.BR.Bots.damageBot(b, sDmg, 'player', playerName, def.short);
+                    window.BR.Player.registerHitDealt(sDmg, false, killed, false);
+                  }
+                }
+              });
+            }
+          }
           if (p === 0 && window.BR.Multiplayer && window.BR.Multiplayer.isConnected()) window.BR.Multiplayer.sendShot(muzzlePos, endPoint, def.id);
         }
       }

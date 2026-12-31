@@ -23,11 +23,15 @@ window.BR.Progression = (function () {
       rp: 100, // Brąz 3 i 100 RP na starcie
       xp: 0,
       premiumPass: false,
+      newYearPass: false,
       claimedFree: [],
       claimedPremium: [],
+      claimedNewYear: [],
       claimedRankRewards: ['braz3'],
       ownedOperators: ['viper'],
       equippedOperator: 'viper',
+      ownedEventWeapons: [],
+      equippedEventWeapon: '',
       ownedCamos: ['karbon'],
       equippedCamo: 'karbon',
       ownedParachutes: ['oliwka'],
@@ -64,8 +68,10 @@ window.BR.Progression = (function () {
       stats: { ...def.stats, ...(p && p.stats) }
     };
     if (typeof merged.rp !== 'number' || merged.rp < 100) merged.rp = 100;
-    const maxChal = merged.premiumPass ? 4 : 3;
+    const maxChal = merged.newYearPass ? 5 : (merged.premiumPass ? 4 : 3);
     if (!Array.isArray(merged.challenges)) merged.challenges = [];
+    if (!Array.isArray(merged.claimedNewYear)) merged.claimedNewYear = [];
+    if (!Array.isArray(merged.ownedEventWeapons)) merged.ownedEventWeapons = [];
     while (merged.challenges.length < maxChal) {
       const ids = merged.challenges.map(c => c.id);
       const next = pickChallenges(1, ids);
@@ -117,6 +123,10 @@ window.BR.Progression = (function () {
       granted.push(`+${reward.amount} 💎`);
     } else if (reward.type === 'operator') {
       if (!profile.ownedOperators.includes(reward.id)) profile.ownedOperators.push(reward.id);
+      granted.push(reward.label);
+    } else if (reward.type === 'weapon') {
+      if (!profile.ownedEventWeapons.includes(reward.id)) profile.ownedEventWeapons.push(reward.id);
+      if (!profile.equippedEventWeapon) profile.equippedEventWeapon = reward.id;
       granted.push(reward.label);
     } else if (reward.type === 'camo') {
       if (!profile.ownedCamos.includes(reward.id)) profile.ownedCamos.push(reward.id);
@@ -178,6 +188,9 @@ window.BR.Progression = (function () {
         save();
         return { ok: true, msg: `Wybrano operatora ${op.name}!` };
       }
+      if (op.eventOnly || op.currency === 'event') {
+        return { ok: false, msg: `🎆 ${op.name} dostępny TYLKO w Evencie Nowego Roku / Karnecie Nowego Roku (150 💎) — nie do zdobycia później!` };
+      }
       if (op.currency === 'coins') {
         if (p.coins < op.price) return { ok: false, msg: `Brakuje ${op.price - p.coins} zł.` };
         p.coins -= op.price;
@@ -195,6 +208,7 @@ window.BR.Progression = (function () {
       const c = CFG.WEAPON_CAMOS.find(x => x.id === camoId);
       if (!c) return { ok: false, msg: 'Nieznane malowanie.' };
       if (p.ownedCamos.includes(camoId)) { p.equippedCamo = camoId; save(); return { ok: true, msg: `Wybrano malowanie: ${c.name}` }; }
+      if (c.eventOnly || c.currency === 'event') return { ok: false, msg: '🎆 Dostępne wyłącznie w Karnecie Nowego Roku (150 💎)!' };
       if (c.currency === 'coins') {
         if (p.coins < c.price) return { ok: false, msg: `Brakuje ${c.price - p.coins} zł.` };
         p.coins -= c.price;
@@ -212,6 +226,7 @@ window.BR.Progression = (function () {
       const s = CFG.PARACHUTE_SKINS.find(x => x.id === skinId);
       if (!s) return { ok: false, msg: 'Nieznana skórka.' };
       if (p.ownedParachutes.includes(skinId)) { p.equippedParachute = skinId; save(); return { ok: true, msg: `Wybrano spadochron: ${s.name}` }; }
+      if (s.eventOnly || s.currency === 'event') return { ok: false, msg: '🎆 Dostępne wyłącznie w Karnecie Nowego Roku (150 💎)!' };
       if (s.currency === 'coins') {
         if (p.coins < s.price) return { ok: false, msg: `Brakuje ${s.price - p.coins} zł.` };
         p.coins -= s.price;
@@ -237,6 +252,51 @@ window.BR.Progression = (function () {
       save();
       return { ok: true, msg: `Wymieniono ${CFG.EXCHANGE_COINS_COST} zł na +${CFG.EXCHANGE_DIAMONDS_GAIN} 💎 Diamentów!` };
     },
+    equipEventWeapon(wId) {
+      const p = this.getProfile();
+      if (!wId) { p.equippedEventWeapon = ''; save(); return { ok: true, msg: 'Zdjęto limitowaną broń startową.' }; }
+      if (!p.ownedEventWeapons.includes(wId)) {
+        return { ok: false, msg: '🎆 Ta broń jest dostępna TYLKO w Evencie Nowego Roku / Karnecie Nowego Roku (150 💎) — nie do zdobycia później!' };
+      }
+      p.equippedEventWeapon = wId;
+      save();
+      const wDef = CFG.WEAPONS[wId];
+      return { ok: true, msg: `Wyposażono limitowaną broń startową: ${wDef ? wDef.name : wId}!` };
+    },
+    getNewYearEventStatus() {
+      const start = new Date(CFG.NEW_YEAR_EVENT_START).getTime();
+      const end = new Date(CFG.NEW_YEAR_EVENT_END).getTime();
+      const now = Date.now();
+      if (now < start) {
+        const diffMs = start - now;
+        const daysLeft = Math.ceil(diffMs / 86400000);
+        const fullDays = Math.floor(diffMs / 86400000);
+        const hours = Math.floor((diffMs / 3600000) % 24);
+        const mins = Math.floor((diffMs / 60000) % 60);
+        return {
+          isLive: false, isEnded: false, daysLeft, fullDays, hours, mins,
+          headline: `🎆 EVENT NOWEGO ROKU ZA ${daysLeft} ${daysLeft === 1 ? 'DZIEŃ' : 'DNI'}!`,
+          clockText: `⏳ Start za ${daysLeft} dni (${fullDays}d ${String(hours).padStart(2, '0')}g ${String(mins).padStart(2, '0')}m)`
+        };
+      }
+      if (now <= end) {
+        const remMs = end - now;
+        const daysLeft = Math.max(1, Math.ceil(remMs / 86400000));
+        const fullDays = Math.floor(remMs / 86400000);
+        const hours = Math.floor((remMs / 3600000) % 24);
+        const mins = Math.floor((remMs / 60000) % 60);
+        return {
+          isLive: true, isEnded: false, daysLeft, fullDays, hours, mins,
+          headline: '🎆 EVENT NOWEGO ROKU 2027 TRWA! (CAŁY STYCZEŃ · 31.12 – 31.01)',
+          clockText: `🔥 TRWA · Zostało ${daysLeft} dni (${fullDays}d ${String(hours).padStart(2, '0')}g ${String(mins).padStart(2, '0')}m)`
+        };
+      }
+      return {
+        isLive: false, isEnded: true, daysLeft: 0, fullDays: 0, hours: 0, mins: 0,
+        headline: '🔒 EVENT NOWEGO ROKU 2027 ZAKOŃCZONY',
+        clockText: 'Zakończony 31.01.2027'
+      };
+    },
     buyPremiumPass() {
       const p = this.getProfile();
       if (p.premiumPass) return { ok: false, msg: 'Masz już Karnet Premium!' };
@@ -248,12 +308,38 @@ window.BR.Progression = (function () {
         if (extra.length) p.challenges.push(extra[0]);
       }
       save();
-      return { ok: true, msg: 'Odblokowano Karnet Premium! (+25% XP, +20% zł i 20 elitarnych nagród!)' };
+      return { ok: true, msg: 'Odblokowano Karnet Sezonowy Premium (100 💎)! (+25% XP, +20% zł i 20 elitarnych nagród!)' };
+    },
+    buyNewYearPass() {
+      const ev = this.getNewYearEventStatus();
+      if (ev.isEnded) return { ok: false, msg: 'Event Nowego Roku zakończył się 31.01.2027 — limitowane nagrody nie są już dostępne.' };
+      const p = this.getProfile();
+      if (p.newYearPass) return { ok: false, msg: 'Masz już Karnet Nowego Roku 2027!' };
+      if (p.diamonds < CFG.NEW_YEAR_PASS_COST) return { ok: false, msg: `Potrzebujesz ${CFG.NEW_YEAR_PASS_COST} 💎 Diamentów (masz ${p.diamonds} 💎).` };
+      p.diamonds -= CFG.NEW_YEAR_PASS_COST;
+      p.newYearPass = true;
+      while (p.challenges.length < 5) {
+        const extra = pickChallenges(1, p.challenges.map(c => c.id));
+        if (!extra.length) break;
+        p.challenges.push(extra[0]);
+      }
+      save();
+      return { ok: true, msg: '🎆 Odblokowano KARNET NOWEGO ROKU (150 💎)! (+50% XP, +40% zł, 5 wyzwań i limitowane postacie oraz bronie 2027!)' };
     },
     claimTierReward(tierNum, track) {
       const p = this.getProfile();
       const bp = getBattlePassLevel(p.xp);
       if (tierNum > bp.level) return { ok: false, msg: 'Jeszcze nie osiągnięto tego poziomu.' };
+      if (track === 'newyear') {
+        if (!p.newYearPass) return { ok: false, msg: `Wymaga Karnetu Nowego Roku (${CFG.NEW_YEAR_PASS_COST} 💎)!` };
+        const nyDef = CFG.NEW_YEAR_PASS_TIERS.find(t => t.tier === tierNum);
+        if (!nyDef || !nyDef.reward) return { ok: false, msg: 'Brak nagrody.' };
+        if (p.claimedNewYear.includes(tierNum)) return { ok: false, msg: 'Już odebrano.' };
+        p.claimedNewYear.push(tierNum);
+        const granted = grantRewardObj(nyDef.reward);
+        save();
+        return { ok: true, msg: `🎆 Odebrano (Nowy Rok #${tierNum}): ${granted.join(', ')}` };
+      }
       const tierDef = CFG.BATTLE_PASS_TIERS.find(t => t.tier === tierNum);
       if (!tierDef) return { ok: false, msg: 'Nieznany poziom.' };
       if (track === 'free') {
@@ -264,7 +350,7 @@ window.BR.Progression = (function () {
         save();
         return { ok: true, msg: `Odebrano (Darmowy #${tierNum}): ${granted.join(', ')}` };
       } else {
-        if (!p.premiumPass) return { ok: false, msg: 'Wymaga Karnetu Premium (50 💎)!' };
+        if (!p.premiumPass) return { ok: false, msg: `Wymaga Karnetu Premium (${CFG.PREMIUM_PASS_COST} 💎)!` };
         if (!tierDef.premium) return { ok: false, msg: 'Brak nagrody.' };
         if (p.claimedPremium.includes(tierNum)) return { ok: false, msg: 'Już odebrano.' };
         p.claimedPremium.push(tierNum);
@@ -281,6 +367,8 @@ window.BR.Progression = (function () {
         const t = CFG.BATTLE_PASS_TIERS[lvl - 1];
         if (t.free && !p.claimedFree.includes(lvl)) { p.claimedFree.push(lvl); grantRewardObj(t.free); count++; }
         if (p.premiumPass && t.premium && !p.claimedPremium.includes(lvl)) { p.claimedPremium.push(lvl); grantRewardObj(t.premium); count++; }
+        const ny = CFG.NEW_YEAR_PASS_TIERS[lvl - 1];
+        if (p.newYearPass && ny && ny.reward && !p.claimedNewYear.includes(lvl)) { p.claimedNewYear.push(lvl); grantRewardObj(ny.reward); count++; }
       }
       if (count > 0) save();
       return count;
@@ -308,8 +396,11 @@ window.BR.Progression = (function () {
       else if (place === 3) { baseCoins = 10; baseDiamonds = 1; }
       else if (place <= 10) { baseCoins = 5; }
 
+      const eqOp = CFG.OPERATORS.find(o => o.id === p.equippedOperator) || CFG.OPERATORS[0];
+      const opBonuses = (eqOp && eqOp.bonuses) || {};
       const killCoins = totalKills * 2;
-      const coinsMult = diff.goldMult * (p.premiumPass ? 1.2 : 1.0);
+      const passCoinsMult = p.newYearPass ? 1.4 : (p.premiumPass ? 1.2 : 1.0);
+      const coinsMult = diff.goldMult * passCoinsMult * (opBonuses.matchCoinsMult || 1.0);
       const earnedCoins = Math.round((baseCoins + killCoins) * coinsMult);
       const earnedDiamonds = Math.round(baseDiamonds * diff.diamondMult);
 
@@ -362,7 +453,9 @@ window.BR.Progression = (function () {
 
       const baseXP = 40 + Math.min(100, Math.floor(survivalSec * 0.55)) + totalKills * 28 + liveKills * 25 +
         (place === 1 ? 140 : place <= 3 ? 80 : place <= 10 ? 40 : 0) + chests * 10 + built * 4;
-      const earnedXP = Math.round(baseXP * (p.premiumPass ? 1.25 : 1.0));
+      const evLiveMult = this.getNewYearEventStatus().isLive ? 1.15 : 1.0;
+      const xpPassMult = p.newYearPass ? 1.5 : (p.premiumPass ? 1.25 : 1.0);
+      const earnedXP = Math.round(baseXP * xpPassMult * evLiveMult * (opBonuses.matchXpMult || 1.0));
 
       const completedChallenges = [];
       let chalCoins = 0, chalDiamonds = 0, chalXP = 0;

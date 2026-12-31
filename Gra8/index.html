@@ -181,8 +181,22 @@
       <button type="button" class="lobby-tab-btn" data-tab="ranks">🏅 RANGI (13)</button>
       <button type="button" class="lobby-tab-btn" data-tab="leaderboard">🏆 RANKING</button>
       <button type="button" class="lobby-tab-btn" data-tab="operators">🪖 OPERATORZY & SKLEP</button>
-      <button type="button" class="lobby-tab-btn" data-tab="battlepass">🎖️ KARNET BOJOWY</button>
+      <button type="button" class="lobby-tab-btn" data-tab="battlepass">🎆 KARNETY (100 / 150 💎)</button>
     </nav>
+
+    <!-- Baner aktywnego Eventu Nowego Roku (31.12 - 31.01) -->
+    <div id="ny-event-banner" class="ny-event-banner">
+      <div class="ny-banner-left">
+        <div class="ny-banner-title" id="ny-countdown-title">🎆 EVENT NOWEGO ROKU 2027 TRWA! (CAŁY STYCZEŃ · 31.12 – 31.01)</div>
+        <div class="ny-banner-sub">
+          Przez cały styczeń (+15% Bonus XP i fajerwerki 3D!) możesz zdobyć <b>3 nowe postacie</b> (<i>Fajerwerk</i>, <i>Aurora 2027</i>, <i>Chronos 2027</i>) i <b>2 nowe bronie</b> (<i>Sylwester-X</i>, <i>Wyrzutnia Fajerwerków FW-2027</i>) — dostępne <b>TYLKO w tym evencie</b>, po 31 stycznia nie będzie ich można zdobyć!
+        </div>
+      </div>
+      <div class="ny-banner-right">
+        <div id="ny-countdown-clock" class="ny-clock">🔥 TRWA · Cały Styczeń</div>
+        <button type="button" id="btn-open-ny-pass" class="btn btn-ny">🎆 Karnet Nowego Roku (150 💎)</button>
+      </div>
+    </div>
 
     <div id="lobby-toast" class="lobby-toast" role="status"></div>
 
@@ -293,12 +307,20 @@
       <section id="tab-operators" class="lobby-tab-panel hidden">
         <div class="shop-banner">
           <div>
-            <h2>🪖 Operatorzy 3D — Lepsze postacie kupisz za 💎 Diamenty!</h2>
+            <h2>🪖 Operatorzy 3D (16 postaci) — Lepsze postacie kupisz za 💎 Diamenty!</h2>
             <p class="muted">Każdy Operator ma własny model 3D i unikalną umiejętność pasywną w bitwie.</p>
           </div>
           <button type="button" id="btn-exchange-diamonds" class="btn btn-dia">💱 Wymień 150 zł → +10 💎</button>
         </div>
+        <div class="op-filter-bar">
+          <button type="button" class="op-filter-btn active" data-opfilter="all">🪖 Wszyscy (16)</button>
+          <button type="button" class="op-filter-btn" data-opfilter="coins">🪙 Za Monety (zł)</button>
+          <button type="button" class="op-filter-btn" data-opfilter="diamonds">💎 Za Diamenty</button>
+          <button type="button" class="op-filter-btn ny" data-opfilter="event">🎆 Event Nowego Roku (3)</button>
+        </div>
         <div id="operators-grid" class="operators-grid"></div>
+        <h3 class="sec-title" style="margin-top:16px;">🎆 Limitowane Bronie Eventu Nowego Roku <span class="ny-tag-inline">TYLKO W EVENCIE — NIE DO ZDOBYCIA PÓŹNIEJ!</span></h3>
+        <div id="event-weapons-grid" class="event-weapons-grid"></div>
         <h3 class="sec-title" style="margin-top:16px;">🎨 Malowania Broni 3D</h3>
         <div id="camos-grid" class="cosmetic-grid"></div>
         <h3 class="sec-title" style="margin-top:14px;">🪂 Skórki Spadochronu 3D</h3>
@@ -308,11 +330,15 @@
       </section>
 
       <section id="tab-battlepass" class="lobby-tab-panel hidden">
+        <div class="bp-pass-switcher">
+          <button type="button" class="bp-switch-btn active" data-pass="seasonal">🎖️ Karnet Sezonowy (Premium: 100 💎)</button>
+          <button type="button" class="bp-switch-btn ny" data-pass="newyear">🎆 KARNET NOWEGO ROKU (150 💎) — JESZCZE LEPSZE RZECZY!</button>
+        </div>
         <div id="bp-header-box" class="bp-header-box"></div>
-        <div class="bp-col-headers">
+        <div id="bp-col-headers" class="bp-col-headers">
           <div>Poz.</div>
           <div>Ścieżka Darmowa</div>
-          <div class="prem-col-title">👑 KARNET PREMIUM (50 💎) — Znacznie lepsze nagrody!</div>
+          <div class="prem-col-title">👑 KARNET PREMIUM (100 💎) — Lepsze nagrody!</div>
         </div>
         <div id="bp-tiers-list" class="bp-tiers-list"></div>
       </section>

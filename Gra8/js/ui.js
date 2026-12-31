@@ -6,6 +6,8 @@ window.BR.UI = (function () {
   let fullMapOpen = false, bannerTimer = 0, hitmarkerTimer = 0, dmgFlashTimer = 0;
   let lbSort = 'rp', lbIncludeBots = false;
   let selectedMode = 'ranked_bots', selectedDiff = 'rekrut';
+  let activePassTab = 'seasonal'; // 'seasonal' | 'newyear'
+  let opFilter = 'all';           // 'all' | 'coins' | 'diamonds' | 'event'
   let mapBgCanvas = null;
 
   const $ = (id) => document.getElementById(id);
@@ -122,10 +124,17 @@ window.BR.UI = (function () {
         </div>
         <div class="mini-progress"><div class="mini-progress-fill" style="width:${rInfo.progressPct}%;background:${rInfo.rank.color}"></div></div>
         <div class="bp-mini-line">
-          <span>🎖️ Karnet Poz. ${bp.level}/${CFG.MAX_BP_TIER} ${p.premiumPass ? '<b class="prem-tag">PREMIUM</b>' : ''}</span>
+          <span>🎖️ Karnet Poz. ${bp.level}/${CFG.MAX_BP_TIER} ${p.newYearPass ? '<b class="ny-tag">NOWY ROK</b>' : (p.premiumPass ? '<b class="prem-tag">PREMIUM</b>' : '')}</span>
           <span>${bp.inLevelXP}/${bp.xpNeeded} XP</span>
         </div>`;
     }
+    updateNewYearBanner();
+  }
+
+  function updateNewYearBanner() {
+    const st = window.BR.Progression.getNewYearEventStatus();
+    if ($('ny-countdown-title')) $('ny-countdown-title').textContent = st.headline;
+    if ($('ny-countdown-clock')) $('ny-countdown-clock').textContent = st.clockText;
   }
 
   function renderPlayTab() {
@@ -143,7 +152,7 @@ window.BR.UI = (function () {
       previewEl.innerHTML = `
         <div class="preview-title"><strong>${diff.badge} ${diff.name}</strong> — <span>${diff.desc}</span></div>
         <div class="preview-mults">
-          <span class="mult-chip gold">🪙 Monety: ${diff.goldMult.toFixed(1)}×${p.premiumPass ? ' (+20% Prem)' : ''}</span>
+          <span class="mult-chip gold">🪙 Monety: ${diff.goldMult.toFixed(1)}×${p.newYearPass ? ' (+40% NY)' : (p.premiumPass ? ' (+20% Prem)' : '')}</span>
           <span class="mult-chip rp">🏆 Ranking: ${isOnline ? '2.0× Online (+30 RP/gracz)' : (isCasual ? 'Wyłączony' : diff.rpMult.toFixed(2) + '×')}</span>
           <span class="mult-chip dia">💎 Diamenty: ${diff.diamondMult.toFixed(1)}×</span>
         </div>
@@ -225,28 +234,48 @@ window.BR.UI = (function () {
 
   function renderOperatorsTab() {
     const p = window.BR.Progression.getProfile();
+    document.querySelectorAll('.op-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.opfilter === opFilter));
     if ($('operators-grid')) {
-      $('operators-grid').innerHTML = CFG.OPERATORS.map(op => {
+      const filteredOps = CFG.OPERATORS.filter(op => {
+        if (opFilter === 'coins') return op.currency === 'free' || op.currency === 'coins';
+        if (opFilter === 'diamonds') return op.currency === 'diamonds';
+        if (opFilter === 'event') return !!op.eventOnly || op.currency === 'event';
+        return true;
+      });
+      $('operators-grid').innerHTML = filteredOps.map(op => {
         const owned = p.ownedOperators.includes(op.id), equipped = p.equippedOperator === op.id;
         const rar = CFG.RARITIES[op.rarity] || CFG.RARITIES.common;
         const swatch = `#${op.colors.armor.toString(16).padStart(6, '0')}`, accSwatch = `#${op.colors.accent.toString(16).padStart(6, '0')}`;
         let btnText = 'WYPOSAŻ', btnClass = 'btn-sec';
         if (equipped) { btnText = '✅ WYBRANY'; btnClass = 'btn-equipped'; }
-        else if (!owned) { btnText = op.currency === 'diamonds' ? `KUP ZA ${op.price} 💎` : `KUP ZA ${op.price} zł`; btnClass = op.currency === 'diamonds' ? 'btn-dia' : 'btn-gold'; }
-        return `<div class="op-card ${equipped ? 'equipped' : ''}" style="border-color:${rar.color}"><div class="op-top"><div class="op-avatar" style="background:linear-gradient(135deg,${swatch},${accSwatch})">🪖</div><div><div class="op-name">${op.name} <span class="rar-tag" style="color:${rar.color}">${rar.name}</span></div><div class="op-role">${op.role}</div></div></div><div class="op-passive">⚡ ${op.passive}</div><div class="op-hint">${owned ? 'Odblokowany' : op.unlockHint}</div><button type="button" class="btn ${btnClass} btn-op-action" data-op="${op.id}">${btnText}</button></div>`;
+        else if (!owned) {
+          if (op.eventOnly || op.currency === 'event') { btnText = '🎆 TYLKO EVENT / KARNET 150 💎'; btnClass = 'btn-ny'; }
+          else { btnText = op.currency === 'diamonds' ? `KUP ZA ${op.price} 💎` : `KUP ZA ${op.price} zł`; btnClass = op.currency === 'diamonds' ? 'btn-dia' : 'btn-gold'; }
+        }
+        return `<div class="op-card ${equipped ? 'equipped' : ''} ${op.eventOnly ? 'event-card' : ''}" style="border-color:${op.eventOnly ? '#f43f5e' : rar.color}"><div class="op-top"><div class="op-avatar" style="background:linear-gradient(135deg,${swatch},${accSwatch})">${op.eventOnly ? '🎆' : '🪖'}</div><div><div class="op-name">${op.name} <span class="rar-tag" style="color:${op.eventOnly ? '#fb7185' : rar.color}">${op.eventOnly ? 'LIMITOWANY EVENT' : rar.name}</span></div><div class="op-role">${op.role}</div></div></div><div class="op-passive">⚡ ${op.passive}</div><div class="op-hint">${owned ? 'Odblokowany' : op.unlockHint}</div><button type="button" class="btn ${btnClass} btn-op-action" data-op="${op.id}">${btnText}</button></div>`;
+      }).join('');
+    }
+    if ($('event-weapons-grid')) {
+      const evWpns = Object.values(CFG.WEAPONS).filter(w => w.eventOnly);
+      $('event-weapons-grid').innerHTML = evWpns.map(w => {
+        const owned = p.ownedEventWeapons && p.ownedEventWeapons.includes(w.id);
+        const eq = p.equippedEventWeapon === w.id;
+        const btnTxt = eq ? '✅ WYPOSAŻONA NA START' : (owned ? 'WYPOSAŻ NA START' : '🔒 TYLKO EVENT / KARNET NOWEGO ROKU (150 💎)');
+        const btnCls = eq ? 'btn-equipped' : (owned ? 'btn-primary' : 'btn-ny');
+        return `<div class="op-card event-card" style="border-color:#f43f5e"><div class="op-top"><div class="op-avatar" style="background:linear-gradient(135deg,#312e81,#f43f5e,#facc15)">${w.icon}</div><div><div class="op-name">${w.name}</div><div class="op-role">Obrażenia: <b>${w.damage}</b> · Magazynek: <b>${w.magSize}</b> · TYLKO W EVENCIE!</div></div></div><div class="op-passive">✨ ${w.desc}</div><div class="op-hint">Nie będzie do zdobycia po zakończeniu Eventu Nowego Roku!</div><button type="button" class="btn ${btnCls} btn-ev-wpn" data-evwpn="${w.id}">${btnTxt}</button></div>`;
       }).join('');
     }
     if ($('camos-grid')) {
       $('camos-grid').innerHTML = CFG.WEAPON_CAMOS.map(c => {
         const owned = p.ownedCamos.includes(c.id), eq = p.equippedCamo === c.id;
-        const label = eq ? '✅ Aktywne' : (owned ? 'Wybierz' : (c.currency === 'diamonds' ? `${c.price} 💎` : `${c.price} zł`));
+        const label = eq ? '✅ Aktywne' : (owned ? 'Wybierz' : (c.eventOnly ? '🎆 Nowy Rok' : (c.currency === 'diamonds' ? `${c.price} 💎` : `${c.price} zł`)));
         return `<button type="button" class="cosmetic-chip ${eq ? 'active' : ''}" data-camo="${c.id}"><span class="swatch" style="background:${c.css}"></span><span class="cname">${c.name}</span><span class="cprice">${label}</span></button>`;
       }).join('');
     }
     if ($('parachutes-grid')) {
       $('parachutes-grid').innerHTML = CFG.PARACHUTE_SKINS.map(s => {
         const owned = p.ownedParachutes.includes(s.id), eq = p.equippedParachute === s.id;
-        const label = eq ? '✅ Aktywny' : (owned ? 'Wybierz' : (s.currency === 'diamonds' ? `${s.price} 💎` : `${s.price} zł`));
+        const label = eq ? '✅ Aktywny' : (owned ? 'Wybierz' : (s.eventOnly ? '🎆 Nowy Rok' : (s.currency === 'diamonds' ? `${s.price} 💎` : `${s.price} zł`)));
         return `<button type="button" class="cosmetic-chip ${eq ? 'active' : ''}" data-para="${s.id}"><span class="swatch" style="background:${s.css}"></span><span class="cname">${s.name}</span><span class="cprice">${label}</span></button>`;
       }).join('');
     }
@@ -258,12 +287,52 @@ window.BR.UI = (function () {
   function renderBattlePassTab() {
     const p = window.BR.Progression.getProfile();
     const bp = window.BR.Progression.getBattlePassLevel(p.xp);
+
+    document.querySelectorAll('.bp-switch-btn').forEach(b => b.classList.toggle('active', b.dataset.pass === activePassTab));
+
+    if (activePassTab === 'newyear') {
+      if ($('bp-header-box')) {
+        $('bp-header-box').className = 'bp-header-box ny-header';
+        $('bp-header-box').innerHTML = `
+          <div class="bp-top-row">
+            <div>
+              <h3>🎆 KARNET NOWEGO ROKU 2027 (Poz. ${bp.level} / ${CFG.MAX_BP_TIER})</h3>
+              <p class="muted">XP: ${bp.inLevelXP} / ${bp.xpNeeded} · ${p.newYearPass ? '<b class="ny-tag">KARNET NOWEGO ROKU AKTYWNY (+50% XP, +40% zł, 5 wyzwań!)</b>' : '<b>JESZCZE LEPSZE NAGRODY!</b> 3 limitowane postacie (Fajerwerk, Aurora 2027, Chronos 2027), 2 limitowane bronie (Sylwester-X, FW-2027), 1800 zł i +170 💎 zwrotu — <b>NIE DO ZDOBYCIA PÓŹNIEJ!</b>'}</p>
+            </div>
+            <div class="bp-actions">
+              ${p.newYearPass ? '<span class="ny-owned-badge">🎆 NOWY ROK AKTYWNY</span>' : `<button type="button" class="btn btn-ny" id="btn-buy-newyear">🎆 KUP KARNET NOWEGO ROKU (${CFG.NEW_YEAR_PASS_COST} 💎)</button>`}
+              <button type="button" class="btn btn-gold" id="btn-claim-all">🎁 Odbierz dostępne</button>
+            </div>
+          </div>
+          <div class="mini-progress"><div class="mini-progress-fill" style="width:${bp.pct}%;background:linear-gradient(90deg,#f43f5e,#facc15,#38bdf8)"></div></div>`;
+      }
+      if ($('bp-col-headers')) {
+        $('bp-col-headers').className = 'bp-col-headers ny-cols';
+        $('bp-col-headers').innerHTML = '<div>Poz.</div><div class="ny-col-title">🎆 EKSKLUZYWNE NAGRODY KARNETU NOWEGO ROKU (150 💎) — TYLKO W EVENCIE!</div>';
+      }
+      if ($('bp-tiers-list')) {
+        $('bp-tiers-list').innerHTML = CFG.NEW_YEAR_PASS_TIERS.map(t => {
+          const unlocked = t.tier <= bp.level;
+          const claimed = p.claimedNewYear && p.claimedNewYear.includes(t.tier);
+          let btn = '';
+          if (claimed) btn = '<span class="bp-claimed">✅ Odebrano</span>';
+          else if (!p.newYearPass) btn = `<span class="bp-locked">🔒 Karnet Nowego Roku (${CFG.NEW_YEAR_PASS_COST} 💎)</span>`;
+          else if (unlocked) btn = `<button type="button" class="btn btn-mini btn-claim-tier" data-tier="${t.tier}" data-track="newyear">ODBIERZ</button>`;
+          else btn = `<span class="bp-locked">Poz. ${t.tier}</span>`;
+          const isHighlight = t.reward.type === 'operator' || t.reward.type === 'weapon';
+          return `<div class="bp-tier-row ny-cols ${unlocked ? 'unlocked' : ''}"><div class="bp-num">${t.tier}</div><div class="bp-cell newyear ${isHighlight ? 'mega' : ''} ${unlocked && p.newYearPass && !claimed ? 'ready' : ''} ${claimed ? 'done' : ''}"><span class="bp-ico">${t.reward.icon}</span><div class="bp-label">${t.reward.label}</div>${btn}</div></div>`;
+        }).join('');
+      }
+      return;
+    }
+
     if ($('bp-header-box')) {
+      $('bp-header-box').className = 'bp-header-box';
       $('bp-header-box').innerHTML = `
         <div class="bp-top-row">
           <div>
-            <h3>🎖️ Karnet Bojowy — Sezon 1: Strefa Zero (Poz. ${bp.level} / ${CFG.MAX_BP_TIER})</h3>
-            <p class="muted">XP: ${bp.inLevelXP} / ${bp.xpNeeded} do kolejnego poziomu · ${p.premiumPass ? '<b class="prem-tag">KARNET PREMIUM AKTYWNY (+25% XP, +20% zł, 4 wyzwania!)</b>' : 'W Karnecie Premium nagroda na KAŻDYM poziomie + 3 elitarnych Operatorów + 65 💎 zwrotu!'}</p>
+            <h3>🎖️ Karnet Sezonowy — Strefa Zero (Poz. ${bp.level} / ${CFG.MAX_BP_TIER})</h3>
+            <p class="muted">XP: ${bp.inLevelXP} / ${bp.xpNeeded} do kolejnego poziomu · ${p.premiumPass ? '<b class="prem-tag">KARNET PREMIUM AKTYWNY (+25% XP, +20% zł, 4 wyzwania!)</b>' : 'W Karnecie Premium (100 💎) nagroda na KAŻDYM poziomie + 3 elitarnych Operatorów + 65 💎 zwrotu!'}</p>
           </div>
           <div class="bp-actions">
             ${p.premiumPass ? '<span class="prem-owned-badge">👑 PREMIUM AKTYWNY</span>' : `<button type="button" class="btn btn-dia" id="btn-buy-premium">👑 KUP KARNET PREMIUM (${CFG.PREMIUM_PASS_COST} 💎)</button>`}
@@ -272,6 +341,10 @@ window.BR.UI = (function () {
         </div>
         <div class="mini-progress"><div class="mini-progress-fill" style="width:${bp.pct}%;background:linear-gradient(90deg,#f59e0b,#c084fc)"></div></div>`;
     }
+    if ($('bp-col-headers')) {
+      $('bp-col-headers').className = 'bp-col-headers';
+      $('bp-col-headers').innerHTML = `<div>Poz.</div><div>Ścieżka Darmowa</div><div class="prem-col-title">👑 KARNET PREMIUM (${CFG.PREMIUM_PASS_COST} 💎) — Lepsze nagrody!</div>`;
+    }
     if ($('bp-tiers-list')) {
       $('bp-tiers-list').innerHTML = CFG.BATTLE_PASS_TIERS.map(t => {
         const unlocked = t.tier <= bp.level;
@@ -279,7 +352,7 @@ window.BR.UI = (function () {
           if (!rew) return '<div class="bp-cell empty">—</div>';
           let btn = '';
           if (claimed) btn = '<span class="bp-claimed">✅ Odebrano</span>';
-          else if (lockedByPass) btn = '<span class="bp-locked">🔒 Premium (50 💎)</span>';
+          else if (lockedByPass) btn = `<span class="bp-locked">🔒 Premium (${CFG.PREMIUM_PASS_COST} 💎)</span>`;
           else if (unlocked) btn = `<button type="button" class="btn btn-mini btn-claim-tier" data-tier="${t.tier}" data-track="${track}">ODBIERZ</button>`;
           else btn = `<span class="bp-locked">Poz. ${t.tier}</span>`;
           return `<div class="bp-cell ${track} ${unlocked && !lockedByPass && !claimed ? 'ready' : ''} ${claimed ? 'done' : ''}"><span class="bp-ico">${rew.icon}</span><div class="bp-label">${rew.label}</div>${btn}</div>`;
@@ -436,10 +509,22 @@ window.BR.UI = (function () {
     document.querySelectorAll('.lb-filter-btn').forEach(b => b.addEventListener('click', () => { lbSort = b.dataset.sort; renderLeaderboardTab(); }));
     if ($('lb-include-bots')) $('lb-include-bots').addEventListener('change', () => { lbIncludeBots = $('lb-include-bots').checked; renderLeaderboardTab(); });
 
+    if ($('btn-open-ny-pass')) {
+      $('btn-open-ny-pass').addEventListener('click', () => {
+        window.BR.Audio.playClick();
+        activePassTab = 'newyear';
+        switchLobbyTab('battlepass');
+      });
+    }
+
     if ($('tab-operators')) {
       $('tab-operators').addEventListener('click', (e) => {
+        const fBtn = e.target.closest('.op-filter-btn');
+        if (fBtn) { opFilter = fBtn.dataset.opfilter; window.BR.Audio.playClick(); renderOperatorsTab(); return; }
         const opBtn = e.target.closest('.btn-op-action');
         if (opBtn) { const res = window.BR.Progression.buyOperator(opBtn.dataset.op); showLobbyToast(res.msg, !res.ok); if (res.ok) window.BR.Audio.playChest(); refreshAllLobby(); return; }
+        const evWpnBtn = e.target.closest('.btn-ev-wpn');
+        if (evWpnBtn) { const res = window.BR.Progression.equipEventWeapon(evWpnBtn.dataset.evwpn); showLobbyToast(res.msg, !res.ok); if (res.ok) window.BR.Audio.playClick(); refreshAllLobby(); return; }
         const camoBtn = e.target.closest('[data-camo]');
         if (camoBtn) { const res = window.BR.Progression.buyCamo(camoBtn.dataset.camo); showLobbyToast(res.msg, !res.ok); if (res.ok) window.BR.Audio.playClick(); refreshAllLobby(); return; }
         const paraBtn = e.target.closest('[data-para]');
@@ -455,12 +540,17 @@ window.BR.UI = (function () {
 
     if ($('tab-battlepass')) {
       $('tab-battlepass').addEventListener('click', (e) => {
+        const sw = e.target.closest('.bp-switch-btn');
+        if (sw) { activePassTab = sw.dataset.pass; window.BR.Audio.playClick(); renderBattlePassTab(); return; }
         if (e.target.closest('#btn-buy-premium')) { const res = window.BR.Progression.buyPremiumPass(); showLobbyToast(res.msg, !res.ok); if (res.ok) window.BR.Audio.playRankUp(); refreshAllLobby(); return; }
-        if (e.target.closest('#btn-claim-all')) { const cnt = window.BR.Progression.claimAllAvailable(); showLobbyToast(cnt > 0 ? `Odebrano ${cnt} nagród z Karnetu!` : 'Brak nieodebranych nagród.', cnt === 0); if (cnt > 0) window.BR.Audio.playChest(); refreshAllLobby(); return; }
+        if (e.target.closest('#btn-buy-newyear')) { const res = window.BR.Progression.buyNewYearPass(); showLobbyToast(res.msg, !res.ok); if (res.ok) window.BR.Audio.playVictory(); refreshAllLobby(); return; }
+        if (e.target.closest('#btn-claim-all')) { const cnt = window.BR.Progression.claimAllAvailable(); showLobbyToast(cnt > 0 ? `Odebrano ${cnt} nagród z Karnetów!` : 'Brak nieodebranych nagród.', cnt === 0); if (cnt > 0) window.BR.Audio.playChest(); refreshAllLobby(); return; }
         const claimBtn = e.target.closest('.btn-claim-tier');
         if (claimBtn) { const res = window.BR.Progression.claimTierReward(Number(claimBtn.dataset.tier), claimBtn.dataset.track); showLobbyToast(res.msg, !res.ok); if (res.ok) window.BR.Audio.playChest(); refreshAllLobby(); }
       });
     }
+
+    setInterval(updateNewYearBanner, 30000);
 
     const pauseDlg = $('pause-dialog');
     if (pauseDlg) {

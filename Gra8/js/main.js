@@ -76,6 +76,7 @@ window.BR.Main = (function () {
     lastTime = now;
     if (!running) {
       lobbyAngle += dt * 0.08;
+      window.BR.World.update(dt);
       camera.position.set(Math.cos(lobbyAngle) * 135, 46, Math.sin(lobbyAngle) * 135);
       camera.lookAt(0, 6, 0);
       renderer.render(scene, camera);

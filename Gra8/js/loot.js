@@ -78,8 +78,12 @@ window.BR.Loot = (function () {
     const p3 = scatter(2, 4); spawnPickup({ kind: Math.random() > 0.48 ? 'shield' : 'medkit', amount: 1, x: p3.x, y: cy, z: p3.z });
     const p4 = scatter(3, 4); spawnPickup({ kind: Math.random() > 0.5 ? 'grenade' : 'materials', amount: highTier ? 50 : 25, x: p4.x, y: cy, z: p4.z });
     if (highTier) {
-      const w2 = GUN_IDS[(GUN_IDS.indexOf(wId) + 1) % GUN_IDS.length];
+      const evLive = window.BR.Progression && window.BR.Progression.getNewYearEventStatus().isLive;
+      const w2 = evLive ? (Math.random() < 0.5 ? 'sylwester_x' : 'fw_2027') : GUN_IDS[(GUN_IDS.indexOf(wId) + 1) % GUN_IDS.length];
       spawnPickup({ kind: 'weapon', weaponId: w2, rarity: 'legendary', x: cx, y: cy + 0.3, z: cz + 1.8 });
+    } else if (window.BR.Progression && window.BR.Progression.getNewYearEventStatus().isLive && Math.random() < 0.16) {
+      const evW = Math.random() < 0.55 ? 'sylwester_x' : 'fw_2027';
+      spawnPickup({ kind: 'weapon', weaponId: evW, rarity: 'legendary', x: cx, y: cy + 0.25, z: cz - 1.5 });
     }
   }
 

@@ -13,6 +13,7 @@ window.BR.World = (function () {
   let solidMeshes = [];
   let chestSpawns = [];
   let particles = [];
+  let fireworkTimer = 1.5;
   let seed = 1337;
 
   function mulberry32(a) {
@@ -369,11 +370,20 @@ window.BR.World = (function () {
     rightLeg.castShadow = true;
     root.add(rightLeg);
 
-    const torsoW = style === 'heavy' ? 0.92 : 0.78;
+    const torsoW = (style === 'heavy' || style === 'juggernaut') ? 0.94 : 0.78;
     const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, 0.84, 0.46), armorMat);
     torso.position.set(0, 1.24, 0);
     torso.castShadow = true;
     root.add(torso);
+
+    if (style === 'juggernaut') {
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.50), accentMat);
+      pL.position.set(-(torsoW / 2 + 0.14), 1.60, 0);
+      root.add(pL);
+      const pR = pL.clone();
+      pR.position.x = torsoW / 2 + 0.14;
+      root.add(pR);
+    }
 
     const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(torsoW * 0.72, 0.32, 0.50), accentMat);
     chestPlate.position.set(0, 1.32, 0.02);
@@ -411,6 +421,13 @@ window.BR.World = (function () {
       const crest = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.56), accentMat);
       crest.position.set(0, 2.28, 0);
       root.add(crest);
+    } else if (style === 'cyber') {
+      const antL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.06), visorMat);
+      antL.position.set(-0.24, 2.34, -0.05);
+      root.add(antL);
+      const antR = antL.clone();
+      antR.position.x = 0.24;
+      root.add(antR);
     }
 
     const bodyCol = camoDef ? camoDef.bodyHex : 0x262932;
@@ -568,6 +585,22 @@ window.BR.World = (function () {
           h.mesh.scale.set(s, 1 / Math.sqrt(s), s);
         }
       }
+      // Fajerwerki 3D na niebie podczas aktywnego Eventu Nowego Roku (31.12 - 31.01)
+      if (window.BR.Progression && window.BR.Progression.getNewYearEventStatus().isLive) {
+        fireworkTimer -= dt;
+        if (fireworkTimer <= 0) {
+          fireworkTimer = 2.4 + Math.random() * 2.8;
+          const ang = Math.random() * Math.PI * 2;
+          const dist = 35 + Math.random() * 125;
+          const fwPos = new THREE.Vector3(Math.cos(ang) * dist, 52 + Math.random() * 28, Math.sin(ang) * dist);
+          const fwColors = [0xfacc15, 0xf43f5e, 0x38bdf8, 0xc084fc, 0x4ade80];
+          const c1 = fwColors[Math.floor(Math.random() * fwColors.length)];
+          const c2 = fwColors[Math.floor(Math.random() * fwColors.length)];
+          spawnParticles(fwPos, c1, 12, 16);
+          spawnParticles(fwPos, c2, 10, 11);
+        }
+      }
+
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.life -= dt;

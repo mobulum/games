@@ -335,7 +335,8 @@ window.BR.Player = (function () {
       slot.ammo--;
     }
 
-    state.fireCooldown = 1 / def.fireRate;
+    const fireMult = (state.opBonuses && state.opBonuses.fireRateMult) || 1.0;
+    state.fireCooldown = 1 / (def.fireRate * fireMult);
     const isAds = mouseDownRight && def.type !== 'melee';
     const isCrouching = !!(keys['KeyC'] || keys['ControlLeft']);
     const origin = camera.position.clone();
@@ -390,15 +391,19 @@ window.BR.Player = (function () {
       planeMesh.position.copy(planeStart);
       planeMesh.rotation.y = Math.atan2(-planeDir.x, -planeDir.z);
 
+      const evWpn = profile.equippedEventWeapon && profile.ownedEventWeapons && profile.ownedEventWeapons.includes(profile.equippedEventWeapon)
+        ? makeWeaponSlot(profile.equippedEventWeapon, 'legendary')
+        : null;
+
       state = {
         alive: true, phase: 'plane',
         planePos: planeStart.clone(), planeDir, planeProgress: 0,
         pos: planeStart.clone(), velY: 0, onGround: false,
         yaw: Math.atan2(-planeDir.x, -planeDir.z), pitch: -0.22,
         hp: 100, shield: bonuses.startShield || 0,
-        slots: [makeWeaponSlot('pickaxe', 'common'), makeWeaponSlot('ar', 'common'), null, null],
-        activeSlot: 1, reserveAmmo: 75, grenades: 2, medkits: 1, shields: 1,
-        materials: { wood: 40 + (bonuses.startWood || 0), stone: 20, metal: 10 },
+        slots: [makeWeaponSlot('pickaxe', 'common'), makeWeaponSlot('ar', 'common'), evWpn, null],
+        activeSlot: evWpn ? 2 : 1, reserveAmmo: 75 + (bonuses.startAmmo || 0), grenades: 2 + (bonuses.extraGrenades || 0), medkits: 1, shields: 1,
+        materials: { wood: 40 + (bonuses.startWood || 0), stone: 20 + (bonuses.startStone || 0), metal: 10 + (bonuses.startMetal || 0) },
         buildMode: false, buildPiece: 'wall', buildMaterial: 'wood', buildRotSteps: 0,
         cameraMode: profile.settings.cameraMode || 'tps',
         fireCooldown: 0, reloading: 0, reloadMax: 1, crosshairBloom: 0,
